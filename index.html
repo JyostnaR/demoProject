@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kaboom.js Platformer (Squares)</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { background: #111; }
+      canvas { display: block; outline: none; }
+    </style>
+  </head>
+  <body>
+    <!-- Kaboom.js UMD build -->
+    <script src="https://unpkg.com/kaboom/dist/kaboom.js"></script>
+    <script>
+      // Initialize kaboom
+      kaboom({
+        background: [17, 17, 17],
+        scale: 1,
+        global: true,
+      });
+
+      gravity(2000);
+
+      // Colors
+      const COLOR_PLAYER = rgb(0, 180, 255);
+      const COLOR_PLATFORM = rgb(70, 70, 70);
+      const COLOR_ACCENT = rgb(255, 220, 0);
+
+      // Player
+      const playerStartPos = vec2(80, -40);
+      const player = add([
+        rect(32, 32),
+        area(),
+        body(),
+        color(COLOR_PLAYER),
+        pos(playerStartPos),
+        anchor("center"),
+        outline(2, rgb(0, 80, 120)),
+        z(10),
+      ]);
+
+      // Ground and platforms (all rectangles)
+      function platform(x, y, w, h) {
+        return add([
+          rect(w, h, { radius: 2 }),
+          area(),
+          body({ isStatic: true }),
+          color(COLOR_PLATFORM),
+          pos(x, y),
+          anchor("topleft"),
+        ]);
+      }
+
+      // Ground
+      platform(-200, 420, 1600, 48);
+
+      // Floating platforms
+      platform(180, 320, 160, 24);
+      platform(380, 260, 140, 24);
+      platform(560, 200, 160, 24);
+      platform(760, 260, 160, 24);
+      platform(980, 300, 220, 24);
+
+      // Simple goal block
+      const goal = add([
+        rect(24, 24),
+        area(),
+        color(COLOR_ACCENT),
+        pos(1100, 170),
+        anchor("center"),
+        outline(2, rgb(180, 150, 0)),
+        { isGoal: true },
+        "goal",
+      ]);
+
+      // Camera follows player a bit
+      onUpdate(() => {
+        const camTarget = vec2(player.pos.x, 240);
+        camPos(camTarget);
+
+        // Reset if fallen
+        if (player.pos.y > 800) {
+          player.pos = playerStartPos.clone();
+          player.vel = vec2(0, 0);
+        }
+      });
+
+      // Movement
+      const MOVE_SPEED = 260;
+      const AIR_CONTROL = 0.8; // slightly reduced control in air
+      const JUMP_FORCE = 720;
+
+      function horizontalMove(dir) {
+        const speed = player.isGrounded() ? MOVE_SPEED : MOVE_SPEED * AIR_CONTROL;
+        player.move(dir * speed, 0);
+      }
+
+      onKeyDown(["left", "a"], () => horizontalMove(-1));
+      onKeyDown(["right", "d"], () => horizontalMove(1));
+
+      onKeyPress(["space", "up", "w"], () => {
+        if (player.isGrounded()) player.jump(JUMP_FORCE);
+      });
+
+      // Win
+      player.onCollide("goal", () => {
+        debug.log("Goal reached!");
+      });
+
+      // Goal is tagged via components above
+
+      // HUD / instructions (fixed to screen)
+      const instructions = [
+        "Move: ←/→ or A/D",
+        "Jump: Space / ↑ / W",
+        "Reach the yellow square.",
+      ].join("\n");
+
+      add([
+        text(instructions, { size: 18, lineSpacing: 6 }),
+        pos(12, 12),
+        color(rgb(230, 230, 230)),
+        fixed(),
+        z(100),
+      ]);
+
+      // Simple title at top-center
+      add([
+        text("Kaboom Squares", { size: 20 }),
+        pos(width() / 2, 10),
+        anchor("top"),
+        fixed(),
+        color(rgb(200, 200, 255)),
+      ]);
+    </script>
+  </body>
+  </html>
+
+
